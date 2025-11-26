@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Calculator</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #f0f0f0;
+      font-family: 'Arial', sans-serif;
+    }
+
+    .calculator {
+      background: #222;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+      width: 300px;
+    }
+
+    .display {
+      background: #000;
+      color: #0f0;
+      font-size: 1.5rem;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: right;
+      overflow-x: auto;
+      margin-bottom: 20px;
+      height: 60px;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      padding: 20px;
+      font-size: 1.2rem;
+      border: none;
+      border-radius: 10px;
+      background: #444;
+      color: white;
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    button.operator {
+      background: #f57c00;
+    }
+
+    button.equal {
+      background: #0f9d58;
+      grid-column: span 2;
+    }
+
+    button:hover {
+      transform: scale(1.1);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    .small-screen {
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calculator">
+    <div class="display">
+      <div class="small-screen" id="input"></div>
+      <div id="output"></div>
+    </div>
+    <div class="buttons">
+      <button class="clear">C</button>
+      <button class="operator">/</button>
+      <button class="operator">*</button>
+      <button class="operator">-</button>
+
+      <button>7</button>
+      <button>8</button>
+      <button>9</button>
+      <button class="operator">+</button>
+
+      <button>4</button>
+      <button>5</button>
+      <button>6</button>
+      <button class="operator">%</button>
+
+      <button>1</button>
+      <button>2</button>
+      <button>3</button>
+      <button class="equal">=</button>
+
+      <button>0</button>
+      <button>.</button>
+    </div>
+  </div>
+
+  <script>
+    const inputDisplay = document.getElementById('input');
+    const outputDisplay = document.getElementById('output');
+    const buttons = document.querySelectorAll('button');
+
+    let input = '';
+    let result = '';
+
+    buttons.forEach(button => {
+      button.addEventListener('click', () => {
+        const value = button.textContent;
+
+        // Button click effect
+        button.style.transform = 'scale(0.9)';
+        setTimeout(() => button.style.transform = 'scale(1)', 100);
+
+        if (value === 'C') {
+          input = '';
+          result = '';
+        } else if (value === '=') {
+          try {
+            result = eval(input);
+          } catch {
+            result = 'Error';
+          }
+        } else if (value === '%') {
+          try {
+            result = eval(input) / 100;
+          } catch {
+            result = 'Error';
+          }
+          input += '%';
+        } else {
+          input += value;
+        }
+
+        // Update displays
+        inputDisplay.textContent = input;
+        outputDisplay.textContent = result;
+      });
+    });
+  </script>
+
+</body>
+</html>
