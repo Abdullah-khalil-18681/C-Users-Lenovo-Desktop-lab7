@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Lab 10 - Styled JSON + ES6 App</title>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      padding: 20px;
+      background: linear-gradient(to bottom right, #e3f2fd, #ffffff);
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      text-align: center;
+      font-size: 30px;
+      color: #0d47a1;
+    }
+
+    .buttons {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .btn {
+      padding: 12px 18px;
+      border: none;
+      cursor: pointer;
+      border-radius: 10px;
+      background: #1565c0;
+      color: white;
+      font-size: 14px;
+      margin: 5px;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      background: #0d47a1;
+      transform: scale(1.05);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      transition: 0.3s;
+      text-align: center;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    }
+
+    .price {
+      font-size: 18px;
+      font-weight: bold;
+      color: #1565c0;
+    }
+
+    .category {
+      font-size: 14px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Product Store (JSON + ES6 App)</h2>
+
+  <div class="buttons">
+    <button class="btn" onclick="sortByPrice()">Sort by Price</button>
+    <button class="btn" onclick="sortByName()">Sort by Name</button>
+    <button class="btn" onclick="filterElectronics()">Filter Electronics</button>
+    <button class="btn" onclick="filterFashion()">Filter Fashion</button>
+    <button class="btn" onclick="resetList()">Reset</button>
+  </div>
+
+  <div id="output" class="grid"></div>
+
+  <script>
+    // -----------------------------
+    // Local JSON data stored inside
+    // -----------------------------
+    const jsonData = [
+      { "id": 1, "name": "Laptop", "price": 900, "category": "Electronics" },
+      { "id": 2, "name": "Headphones", "price": 120, "category": "Electronics" },
+      { "id": 3, "name": "Shoes", "price": 60, "category": "Fashion" },
+      { "id": 4, "name": "Smart Watch", "price": 180, "category": "Electronics" },
+      { "id": 5, "name": "Backpack", "price": 45, "category": "Fashion" },
+      { "id": 6, "name": "Keyboard", "price": 50, "category": "Electronics" },
+      { "id": 7, "name": "Jacket", "price": 150, "category": "Fashion" },
+      { "id": 8, "name": "Monitor", "price": 250, "category": "Electronics" }
+    ];
+
+    // Convert JSON → Blob → URL for fetch()
+    const blob = new Blob([JSON.stringify(jsonData)], { type: "application/json" });
+    const jsonURL = URL.createObjectURL(blob);
+
+    let products = [];
+    const output = document.getElementById("output");
+
+    // Fetch JSON using ES6 Fetch API
+    fetch(jsonURL)
+      .then(res => res.json())
+      .then(data => {
+        products = data;
+        displayProducts(products);
+      });
+
+    // Display items (ES6 destructuring + template literals)
+    const displayProducts = (items) => {
+      output.innerHTML = "";
+      items.forEach(item => {
+        const { name, price, category } = item;
+
+        output.innerHTML += `
+          <div class="card">
+            <h3>${name}</h3>
+            <p class="price">$${price}</p>
+            <p class="category">${category}</p>
+          </div>
+        `;
+      });
+    };
+
+    // Sorting Functions
+    const sortByPrice = () => {
+      const sorted = [...products].sort((a, b) => a.price - b.price);
+      displayProducts(sorted);
+    };
+
+    const sortByName = () => {
+      const sorted = [...products].sort((a, b) => a.name.localeCompare(b.name));
+      displayProducts(sorted);
+    };
+
+    // Filtering Functions
+    const filterElectronics = () => {
+      const filtered = products.filter(p => p.category === "Electronics");
+      displayProducts(filtered);
+    };
+
+    const filterFashion = () => {
+      const filtered = products.filter(p => p.category === "Fashion");
+      displayProducts(filtered);
+    };
+
+    // Reset
+    const resetList = () => displayProducts(products);
+  </script>
+
+</body>
+</html>

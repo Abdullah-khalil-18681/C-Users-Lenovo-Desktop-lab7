@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Lab 11 — Canvas & SVG Interactive Graphics</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --accent:#1e88e5;
+      --bg:linear-gradient(180deg,#f7fbff,#eef7ff);
+      --panel:#ffffff;
+      --muted:#666;
+    }
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:var(--bg)}
+    .wrap{max-width:1100px;margin:28px auto;padding:18px;display:grid;grid-template-columns:1fr 380px;gap:20px}
+    header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{font-size:18px;margin:0;color:#0d47a1}
+    p.small{margin:0;color:var(--muted);font-size:13px}
+    .left {
+      background:var(--panel);
+      border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(8,30,50,0.06);
+      display:flex;flex-direction:column;gap:12px;
+    }
+    canvas{background:linear-gradient(180deg,#fff,#fbfdff);width:100%;height:520px;border-radius:10px;display:block;touch-action: none}
+    .toolbar{
+      display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    }
+    .control{
+      padding:8px 10px;border-radius:8px;background:#f1f6fb;border:1px solid rgba(15,66,110,0.04);font-size:13px;color:#07385b;cursor:pointer;
+    }
+    .control.small{padding:6px 8px;font-size:12px}
+    .control input[type="range"]{vertical-align:middle}
+    .right {
+      background:var(--panel);
+      border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(8,30,50,0.06);
+      display:flex;flex-direction:column;gap:12px;height:100%;
+    }
+    .section-title{font-weight:600;color:#0b4579;margin:6px 0 6px;font-size:14px}
+    .palette{display:flex;gap:8px;flex-wrap:wrap}
+    .swatch{width:34px;height:34px;border-radius:8px;box-shadow:0 2px 6px rgba(2,6,23,0.06);cursor:pointer;border:2px solid transparent}
+    .swatch[data-active="true"]{outline:3px solid rgba(30,136,229,0.18);transform:scale(1.03)}
+    .svg-demo{display:flex;align-items:center;justify-content:center;padding:8px;background:#f7fbff;border-radius:10px}
+    small.note{color:var(--muted);font-size:12px}
+    footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;margin-top:6px}
+    /* SVG animation (bouncing) */
+    @keyframes bounceX{
+      0%{transform:translateX(0)}
+      25%{transform:translateX(120px)}
+      50%{transform:translateX(0)}
+      75%{transform:translateX(-120px)}
+      100%{transform:translateX(0)}
+    }
+    .animatedGroup{animation:bounceX 3.6s ease-in-out infinite}
+    .hint{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Lab 11 — Canvas & SVG</h1>
+        <p class="small">Draw on the canvas, undo, save as image. SVG shows a basic animation example.</p>
+      </div>
+      <div class="hint">Tip: use mouse or touch to draw • Press "Eraser" to toggle eraser</div>
+    </header>
+
+    <section class="left">
+      <div class="toolbar" id="toolbar">
+        <div class="control small">
+          <label for="colorPicker">Color</label>
+          <input id="colorPicker" type="color" value="#0d47a1" style="margin-left:6px;vertical-align:middle"/>
+        </div>
+
+        <div class="control small">
+          <label for="sizeRange">Size</label>
+          <input id="sizeRange" type="range" min="1" max="60" value="6" />
+        </div>
+
+        <button class="control small" id="eraserBtn">Eraser</button>
+        <button class="control small" id="undoBtn">Undo</button>
+        <button class="control small" id="clearBtn">Clear</button>
+        <button class="control small" id="saveBtn">Save PNG</button>
+        <label class="control small" style="display:inline-flex;align-items:center;gap:6px">
+          Upload Image <input id="imgUpload" type="file" accept="image/*" style="display:none" />
+        </label>
+      </div>
+
+      <canvas id="drawCanvas" width="900" height="520"></canvas>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <small class="note">Strokes stored for undo during session (not persistent)</small>
+        <small class="note">Canvas size: 900 × 520</small>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div>
+        <div class="section-title">Color Palette</div>
+        <div class="palette" id="palette"></div>
+      </div>
+
+      <div>
+        <div class="section-title">SVG Animation Example</div>
+        <div class="svg-demo" aria-hidden="false">
+          <!-- Simple SVG: moving circle inside a rounded rect -->
+          <svg width="320" height="160" viewBox="-160 -80 320 160" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="g" x1="0" x2="1">
+                <stop offset="0" stop-color="#a5d8ff"/>
+                <stop offset="1" stop-color="#1e88e5"/>
+              </linearGradient>
+            </defs>
+
+            <!-- background -->
+            <rect x="-150" y="-70" width="300" height="140" rx="12" fill="#fff" stroke="#dfeffd" stroke-width="2"/>
+
+            <!-- animated group moves left-right using CSS keyframes -->
+            <g class="animatedGroup">
+              <circle cx="-80" cy="0" r="18" fill="url(#g)" stroke="#0d47a1" stroke-width="1.6" />
+              <circle cx="0" cy="0" r="12" fill="#ffe082" stroke="#ffb300" stroke-width="1.2" />
+              <circle cx="80" cy="0" r="8" fill="#a5d6a7" stroke="#2e7d32" stroke-width="1" />
+            </g>
+
+            <!-- decorative text -->
+            <text x="0" y="62" text-anchor="middle" font-size="12" fill="#0d47a1">SVG animation (CSS)</text>
+          </svg>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Controls & Notes</div>
+        <ul style="margin:6px 0 0 16px;color:var(--muted);font-size:13px">
+          <li>Draw: mouse / finger (touch)</li>
+          <li>Eraser toggles drawing with white color</li>
+          <li>Undo reverts last stroke</li>
+          <li>Upload an image to stamp onto the canvas</li>
+        </ul>
+      </div>
+    </aside>
+
+    <footer>Made for Lab 11 — Canvas & SVG • Uses Canvas API + basic SVG animation</footer>
+  </div>
+
+  <script>
+    // ------------------------
+    // Canvas Drawing App (ES6)
+    // ------------------------
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d', { alpha: true });
+
+    // UI elements
+    const colorPicker = document.getElementById('colorPicker');
+    const sizeRange = document.getElementById('sizeRange');
+    const eraserBtn = document.getElementById('eraserBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const paletteEl = document.getElementById('palette');
+    const imgUpload = document.getElementById('imgUpload');
+
+    // State
+    let drawing = false;
+    let erasing = false;
+    let current = { color: colorPicker.value, size: +sizeRange.value };
+    let strokes = []; // list of strokes for undo {points:[], color, size}
+    let currentStroke = null;
+    let imgToStamp = null;
+
+    // Pre-defined palette
+    const COLORS = ['#0d47a1','#1e88e5','#0288d1','#00897b','#43a047','#fdd835','#fb8c00','#d84315','#6d4c41','#9c27b0','#7b1fa2','#546e7a'];
+
+    // initialize palette UI
+    const initPalette = () => {
+      paletteEl.innerHTML = '';
+      COLORS.forEach(col => {
+        const d = document.createElement('div');
+        d.className = 'swatch'; d.style.background = col;
+        d.dataset.color = col;
+        d.addEventListener('click', () => {
+          setColor(col);
+          document.querySelectorAll('.swatch').forEach(s => s.dataset.active = 'false');
+          d.dataset.active = 'true';
+          erasing = false;
+          eraserBtn.textContent = 'Eraser';
+        });
+        paletteEl.appendChild(d);
+      });
+      // mark first active
+      paletteEl.firstElementChild.dataset.active = 'true';
+    };
+
+    // set color
+    const setColor = (c) => {
+      current.color = c;
+      colorPicker.value = rgbHexToHex(c) || c;
+    };
+
+    // small helper - if color is already hex, leave it
+    const rgbHexToHex = (s) => s;
+
+    // drawing helpers
+    const beginStroke = (x,y) => {
+      drawing = true;
+      currentStroke = { points: [{x,y}], color: erasing ? '#ffffff' : current.color, size: current.size };
+      strokes.push(currentStroke);
+      drawLineSegment(); // draw a dot if small movement
+    };
+
+    const extendStroke = (x,y) => {
+      if (!drawing) return;
+      currentStroke.points.push({x,y});
+      drawLineSegment();
+    };
+
+    const endStroke = () => {
+      drawing = false;
+      currentStroke = null;
+    };
+
+    // redraw all strokes (useful for undo/clear/resize)
+    const redrawAll = () => {
+      // clear canvas (transparent background)
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+
+      // draw saved strokes
+      for (const s of strokes) {
+        drawStroke(s);
+      }
+      // if an image to stamp exists it is kept on canvas already (images are stamped immediately)
+    };
+
+    // draw a full stroke object
+    const drawStroke = (s) => {
+      if (!s.points.length) return;
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.lineWidth = s.size;
+      ctx.strokeStyle = s.color;
+      ctx.beginPath();
+      ctx.moveTo(s.points[0].x, s.points[0].y);
+      for (let i = 1; i < s.points.length; i++) {
+        ctx.lineTo(s.points[i].x, s.points[i].y);
+      }
+      ctx.stroke();
+    };
+
+    // draws just the current stroke's last segment for speed
+    const drawLineSegment = () => {
+      const s = currentStroke;
+      if (!s) return;
+      const pts = s.points;
+      const len = pts.length;
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.lineWidth = s.size;
+      ctx.strokeStyle = s.color;
+      if (len === 1) {
+        // dot
+        ctx.beginPath();
+        ctx.arc(pts[0].x, pts[0].y, s.size/2, 0, Math.PI*2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(pts[len-2].x, pts[len-2].y);
+        ctx.lineTo(pts[len-1].x, pts[len-1].y);
+        ctx.stroke();
+      }
+    };
+
+    // coordinates helper (canvas bounding rect)
+    const toCanvasCoord = (clientX, clientY) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (clientX - rect.left) * (canvas.width / rect.width);
+      const y = (clientY - rect.top) * (canvas.height / rect.height);
+      return {x,y};
+    };
+
+    // Mouse events
+    canvas.addEventListener('mousedown', (e) => {
+      const {x,y} = toCanvasCoord(e.clientX, e.clientY);
+      beginStroke(x,y);
+    });
+    canvas.addEventListener('mousemove', (e) => {
+      if (!drawing) return;
+      const {x,y} = toCanvasCoord(e.clientX, e.clientY);
+      extendStroke(x,y);
+    });
+    window.addEventListener('mouseup', () => endStroke());
+
+    // Touch events (mobile)
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      const {x,y} = toCanvasCoord(t.clientX, t.clientY);
+      beginStroke(x,y);
+    }, {passive:false});
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      const {x,y} = toCanvasCoord(t.clientX, t.clientY);
+      extendStroke(x,y);
+    }, {passive:false});
+    window.addEventListener('touchend', (e) => endStroke());
+
+    // UI wiring
+    colorPicker.addEventListener('input', (e) => {
+      current.color = e.target.value;
+      // clear active swatch highlight
+      document.querySelectorAll('.swatch').forEach(s => s.dataset.active = 'false');
+      erasing = false;
+      eraserBtn.textContent = 'Eraser';
+    });
+
+    sizeRange.addEventListener('input', (e) => {
+      current.size = +e.target.value;
+    });
+
+    eraserBtn.addEventListener('click', () => {
+      erasing = !erasing;
+      eraserBtn.textContent = erasing ? 'Eraser ✓' : 'Eraser';
+    });
+
+    undoBtn.addEventListener('click', () => {
+      strokes.pop(); // remove last stroke
+      redrawAll();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      strokes = [];
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+    });
+
+    saveBtn.addEventListener('click', () => {
+      // convert to data URL and trigger download
+      const dataURL = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataURL;
+      a.download = `canvas-drawing-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    // Image upload: stamp image onto canvas at center (scaled)
+    imgUpload.addEventListener('change', (ev) => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          // draw the image centered and scaled to fit 60% of canvas width
+          const maxW = canvas.width * 0.6;
+          const scale = Math.min(1, maxW / img.width);
+          const w = img.width * scale, h = img.height * scale;
+          const x = (canvas.width - w) / 2, y = (canvas.height - h) / 2;
+          ctx.drawImage(img, x, y, w, h);
+          // Note: we do not add image to strokes; it's stamped immediately
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      // reset file input so same file can be uploaded again if needed
+      ev.target.value = '';
+    });
+
+    // responsiveness: scale canvas drawing resolution if CSS size changes (keeps pixel density)
+    const adaptCanvasResolution = () => {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(300, Math.floor(rect.width));
+      const h = Math.max(200, Math.floor(rect.height));
+      // preserve current drawing by copying to an offscreen canvas
+      const tmp = document.createElement('canvas');
+      tmp.width = canvas.width;
+      tmp.height = canvas.height;
+      tmp.getContext('2d').drawImage(canvas, 0, 0);
+
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // redraw previous content (scaled because we used toDataURL)
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(tmp, 0, 0, canvas.width/dpr, canvas.height/dpr);
+      // re-draw strokes to maintain vector quality
+      redrawAll();
+    };
+
+    // initial palette and resolution
+    initPalette();
+    adaptCanvasResolution();
+
+    // on window resize adapt canvas
+    window.addEventListener('resize', () => {
+      // small debounce
+      clearTimeout(window._lab11resize);
+      window._lab11resize = setTimeout(() => adaptCanvasResolution(), 120);
+    });
+
+    // Prevent context menu on canvas
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Initialize simple background / grid (optional)
+    const drawGrid = () => {
+      const step = 50;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(10,40,80,0.03)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x,0);
+        ctx.lineTo(x,canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0,y);
+        ctx.lineTo(canvas.width,y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+    // draw a soft grid under content once
+    // (so we keep it subtle, we draw it when there are no strokes)
+    setTimeout(() => { if (!strokes.length) drawGrid(); }, 200);
+
+    // small helper: set default color now
+    setColor(colorPicker.value);
+  </script>
+</body>
+</html>
